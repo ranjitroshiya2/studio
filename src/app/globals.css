@@ -13,7 +13,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
  
-    --primary: 180 100% 25%;
+    --primary: 0 84.2% 60.2%;
     --primary-foreground: 0 0% 98%;
  
     --secondary: 210 40% 96.1%;
@@ -22,47 +22,47 @@
     --muted: 210 40% 96.1%;
     --muted-foreground: 210 40% 45.1%;
  
-    --accent: 180 100% 50%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 0 84.2% 60.2%;
+    --accent-foreground: 0 0% 98%;
  
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --ring: 0 84.2% 60.2%;
  
     --radius: 0.5rem;
   }
  
   .dark {
-    --background: 224 71% 4%;
-    --foreground: 210 40% 98%;
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
 
-    --card: 224 71% 8%;
-    --card-foreground: 210 40% 98%;
+    --card: 240 5.9% 10%;
+    --card-foreground: 0 0% 98%;
 
-    --popover: 224 71% 4%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
 
-    --primary: 195 91% 52%;
-    --primary-foreground: 224 71% 10%;
+    --primary: 0 72.2% 50.6%;
+    --primary-foreground: 0 0% 98%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
 
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
 
-    --accent: 195 91% 52%;
-    --accent-foreground: 224 71% 10%;
+    --accent: 0 72.2% 50.6%;
+    --accent-foreground: 0 0% 98%;
 
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
-    --ring: 195 91% 52%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 4.2% 16.5%;
+    --ring: 0 72.2% 50.6%;
     
     --chart-1: 180 100% 35%;
     --chart-2: 180 100% 45%;

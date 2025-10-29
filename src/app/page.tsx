@@ -37,7 +37,7 @@ export default async function Home() {
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
             {movies.map(movie => (
               <Link href={`/movie/${movie.id}`} key={movie.id} className="group">
-                <Card className="overflow-hidden bg-card border-border hover:border-accent transition-all duration-300 transform hover:-translate-y-1 hover:shadow-2xl hover:shadow-accent/20">
+                <Card className="overflow-hidden bg-card border-border hover:border-primary transition-all duration-300 transform hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/20">
                   <CardContent className="p-0">
                     <div className="aspect-[2/3] relative">
                       <Image
@@ -49,7 +49,7 @@ export default async function Home() {
                       />
                     </div>
                     <div className="p-2 sm:p-3">
-                      <h3 className="font-semibold text-sm sm:text-base text-foreground truncate group-hover:text-accent transition-colors">
+                      <h3 className="font-semibold text-sm sm:text-base text-foreground truncate group-hover:text-primary transition-colors">
                         {movie.title}
                       </h3>
                     </div>
