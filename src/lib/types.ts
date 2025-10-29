@@ -10,3 +10,9 @@ export type Movie = {
   download1080p: string;
   createdAt: Timestamp;
 };
+
+// Use this type when createdAt has been converted to a JS Date
+export type MovieWithDate = Omit<Movie, 'createdAt'> & {
+  id: string;
+  createdAt: Date;
+}

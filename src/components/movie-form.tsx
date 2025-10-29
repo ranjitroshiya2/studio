@@ -28,19 +28,19 @@ function SubmitButton() {
 }
 
 export function MovieForm() {
-  const [state, formAction] = useActionState(addMovie, initialState);
+  const [state, formAction, isPending] = useActionState(addMovie, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (state?.message) {
+    if (state?.message && !isPending) {
       if (state.success) {
         toast({
           title: "Success",
           description: state.message,
         });
         formRef.current?.reset();
-      } else if (state.message && !state.success) {
+      } else {
         toast({
           variant: 'destructive',
           title: "Error",
@@ -48,7 +48,7 @@ export function MovieForm() {
         });
       }
     }
-  }, [state, toast]);
+  }, [state, isPending, toast]);
 
   return (
     <Card>

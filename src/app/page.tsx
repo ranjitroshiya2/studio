@@ -4,21 +4,21 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Header } from '@/components/header';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, orderBy, query } from 'firebase/firestore';
-import type { Movie } from '@/lib/types';
+import type { Movie, MovieWithDate } from '@/lib/types';
 
-async function getMovies(): Promise<Movie[]> {
+async function getMovies(): Promise<MovieWithDate[]> {
   try {
     const moviesRef = collection(db, 'movies');
     const q = query(moviesRef, orderBy('createdAt', 'desc'));
     const querySnapshot = await getDocs(q);
     const movies = querySnapshot.docs.map(doc => {
-      const data = doc.data();
+      const data = doc.data() as Movie;
       return {
-        id: doc.id,
         ...data,
+        id: doc.id,
         createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(),
       }
-    }) as Movie[];
+    }) as MovieWithDate[];
     return movies;
   } catch (error) {
     console.error("Error fetching movies: ", error);
@@ -62,7 +62,7 @@ export default async function Home() {
           <div className="flex flex-col items-center justify-center text-center h-[60vh]">
             <h2 className="text-2xl font-bold mb-2">No Movies Found</h2>
             <p className="text-muted-foreground max-w-md">
-              Please check your Firebase configuration in the .env file. If setup is correct, add some movies through the Admin Panel to see them here.
+              Please check your Firebase configuration. If setup is correct, add some movies through the Admin Panel to see them here.
             </p>
           </div>
         )}

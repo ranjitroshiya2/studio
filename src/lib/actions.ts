@@ -92,6 +92,8 @@ export async function addMovie(
     return { message: "Movie added successfully!", success: true };
   } catch (e) {
     console.error(e);
-    return { message: "Database error: Failed to add movie.", success: false };
+    // It's better to provide a more specific error message if possible
+    const errorMessage = e instanceof Error ? e.message : "An unknown error occurred.";
+    return { message: `Database error: Failed to add movie. ${errorMessage}`, success: false };
   }
 }
