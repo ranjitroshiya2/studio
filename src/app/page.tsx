@@ -2,29 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Header } from '@/components/header';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, orderBy, query } from 'firebase/firestore';
-import type { Movie, MovieWithDate } from '@/lib/types';
-
-async function getMovies(): Promise<MovieWithDate[]> {
-  try {
-    const moviesRef = collection(db, 'movies');
-    const q = query(moviesRef, orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(q);
-    const movies = querySnapshot.docs.map(doc => {
-      const data = doc.data() as Movie;
-      return {
-        ...data,
-        id: doc.id,
-        createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(),
-      }
-    }) as MovieWithDate[];
-    return movies;
-  } catch (error) {
-    console.error("Error fetching movies: ", error);
-    return [];
-  }
-}
+import { getMovies } from '@/lib/actions';
 
 export default async function Home() {
   const movies = await getMovies();

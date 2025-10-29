@@ -3,9 +3,10 @@
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from './firebase';
 import { revalidatePath } from 'next/cache';
+import type { Movie, MovieWithDate } from "./types";
 
 // --- Login Action ---
 
@@ -95,5 +96,25 @@ export async function addMovie(
     // It's better to provide a more specific error message if possible
     const errorMessage = e instanceof Error ? e.message : "An unknown error occurred.";
     return { message: `Database error: Failed to add movie. ${errorMessage}`, success: false };
+  }
+}
+
+export async function getMovies(): Promise<MovieWithDate[]> {
+  try {
+    const moviesRef = collection(db, 'movies');
+    const q = query(moviesRef, orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    const movies = querySnapshot.docs.map(doc => {
+      const data = doc.data() as Movie;
+      return {
+        ...data,
+        id: doc.id,
+        createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(),
+      }
+    }) as MovieWithDate[];
+    return movies;
+  } catch (error) {
+    console.error("Error fetching movies: ", error);
+    return [];
   }
 }

@@ -1,6 +1,5 @@
-import { collection, getDocs, orderBy, query } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import type { Movie, MovieWithDate } from '@/lib/types';
+import { getMovies } from '@/lib/actions';
+import type { MovieWithDate } from '@/lib/types';
 import { MovieForm } from '@/components/movie-form';
 import { AdminHeader } from '@/components/admin-header';
 import {
@@ -14,28 +13,6 @@ import {
 import Image from 'next/image';
 import { format } from 'date-fns';
 
-async function getMovies(): Promise<MovieWithDate[]> {
-  try {
-    const moviesRef = collection(db, 'movies');
-    const q = query(moviesRef, orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(q);
-    
-    const movies = querySnapshot.docs.map(doc => {
-      const data = doc.data() as Movie;
-      return {
-        ...data,
-        id: doc.id,
-        // Ensure createdAt is a Date object for formatting
-        createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(),
-      };
-    }) as MovieWithDate[];
-
-    return movies;
-  } catch (error) {
-    console.error("Error fetching movies: ", error);
-    return [];
-  }
-}
 
 export default async function AdminPage() {
   const movies = await getMovies();
@@ -60,6 +37,7 @@ export default async function AdminPage() {
                     <TableHead className="w-[60px] hidden sm:table-cell">Image</TableHead>
                     <TableHead>Title</TableHead>
                     <TableHead className="hidden md:table-cell">Added On</TableHead>
+                    <TableHead className="w-[100px] text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -78,10 +56,13 @@ export default async function AdminPage() {
                       <TableCell className="hidden md:table-cell text-muted-foreground">
                         {format(movie.createdAt, 'PP')}
                       </TableCell>
+                       <TableCell className="text-right">
+                        {/* Action buttons (e.g., Edit, Delete) can go here */}
+                      </TableCell>
                     </TableRow>
                   )) : (
                     <TableRow>
-                      <TableCell colSpan={3} className="text-center h-24">
+                      <TableCell colSpan={4} className="text-center h-24">
                         No movies added yet.
                       </TableCell>
                     </TableRow>

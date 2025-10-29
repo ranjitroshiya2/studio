@@ -13,23 +13,24 @@ export function Header() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
+      // You'll need to create a search results page at /search
       router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
   return (
-    <header className="py-6 px-4 sm:px-6 lg:px-8 border-b border-border/20 bg-background/95 z-10">
+    <header className="relative py-6 px-4 sm:px-6 lg:px-8 border-b border-border/20 bg-background/95 z-10">
       <div className="container mx-auto flex flex-col items-center gap-6">
         <div className="flex-shrink-0">
             <Link href="/" className="flex items-center gap-2 group">
               <h1 className="text-5xl font-bold font-headline tracking-wider">
-                <span className="text-primary">MKV</span>
+                <span className="text-primary text-glow">MKV</span>
                 <span className="text-foreground">ZONE</span>
               </h1>
             </Link>
         </div>
         <div className="w-full max-w-2xl flex items-center justify-center">
-          <form onSubmit={handleSearch} className="relative w-full flex">
+          <form onSubmit={handleSearch} className="w-full flex">
               <Input
                 type="search"
                 placeholder="Search for movies..."
@@ -41,14 +42,14 @@ export function Header() {
                 Search
               </Button>
           </form>
-          <div className="absolute right-4 top-4 sm:right-6 lg:right-8">
-            <nav>
-              <Link href="/admin/login" className="text-muted-foreground hover:text-primary transition-colors">
-                  <UserCircle2 className="h-7 w-7" />
-              </Link>
-            </nav>
-          </div>
         </div>
+      </div>
+      <div className="absolute right-4 top-4 sm:right-6 lg:right-8">
+        <nav>
+          <Link href="/admin/login" className="text-muted-foreground hover:text-primary transition-colors">
+              <UserCircle2 className="h-7 w-7" />
+          </Link>
+        </nav>
       </div>
     </header>
   );
