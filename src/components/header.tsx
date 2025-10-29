@@ -20,7 +20,7 @@ export function Header() {
   return (
     <header className="py-4 px-4 sm:px-6 lg:px-8 border-b border-border/20 sticky top-0 bg-background/95 backdrop-blur-lg z-10">
       <div className="container mx-auto flex justify-between items-center gap-4">
-        <div className="flex-none">
+        <div className="flex-shrink-0">
             <Link href="/" className="flex items-center gap-2 group">
             <h1 className="text-4xl font-bold font-headline tracking-wider text-glow">
                 <span className="text-primary">MKV</span>
@@ -28,7 +28,7 @@ export function Header() {
             </h1>
             </Link>
         </div>
-        <div className="flex-1 flex justify-center px-4">
+        <div className="flex-1 flex justify-center px-4 sm:px-8">
           <div className="w-full max-w-md">
             <form onSubmit={handleSearch} className="relative w-full">
                 <Input
@@ -44,7 +44,7 @@ export function Header() {
             </form>
           </div>
         </div>
-        <div className="flex-none">
+        <div className="flex-shrink-0">
             <nav>
             <Link href="/admin/login" className="text-muted-foreground hover:text-primary transition-colors">
                 <UserCircle2 className="h-7 w-7" />
