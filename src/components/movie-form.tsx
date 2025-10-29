@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState, useFormStatus } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { addMovie, type MovieFormState } from '@/lib/actions';
 import { Label } from '@/components/ui/label';
@@ -27,7 +27,7 @@ function SubmitButton() {
 }
 
 export function MovieForm() {
-  const [state, formAction] = useFormState(addMovie, initialState);
+  const [state, formAction] = useActionState(addMovie, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
