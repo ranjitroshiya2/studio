@@ -33,7 +33,7 @@ export function MovieForm() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (state.message) {
+    if (state?.message) {
       if (state.success) {
         toast({
           title: "Success",
@@ -57,32 +57,32 @@ export function MovieForm() {
           <div>
             <Label htmlFor="title">Movie Title</Label>
             <Input id="title" name="title" placeholder="e.g., The Matrix" required />
-            {state.errors?.title && <p className="text-sm text-destructive mt-1">{state.errors.title[0]}</p>}
+            {state?.errors?.title && <p className="text-sm text-destructive mt-1">{state.errors.title[0]}</p>}
           </div>
           <div>
             <Label htmlFor="description">Description</Label>
             <Textarea id="description" name="description" placeholder="A short summary of the movie." required />
-            {state.errors?.description && <p className="text-sm text-destructive mt-1">{state.errors.description[0]}</p>}
+            {state?.errors?.description && <p className="text-sm text-destructive mt-1">{state.errors.description[0]}</p>}
           </div>
           <div>
             <Label htmlFor="imageUrl">Poster Image URL</Label>
             <Input id="imageUrl" name="imageUrl" placeholder="https://..." type="url" required />
-             {state.errors?.imageUrl && <p className="text-sm text-destructive mt-1">{state.errors.imageUrl[0]}</p>}
+             {state?.errors?.imageUrl && <p className="text-sm text-destructive mt-1">{state.errors.imageUrl[0]}</p>}
           </div>
           <div>
             <Label htmlFor="embedCode">Video Embed Code</Label>
             <Textarea id="embedCode" name="embedCode" placeholder="<iframe ...></iframe>" required />
-             {state.errors?.embedCode && <p className="text-sm text-destructive mt-1">{state.errors.embedCode[0]}</p>}
+             {state?.errors?.embedCode && <p className="text-sm text-destructive mt-1">{state.errors.embedCode[0]}</p>}
           </div>
           <div>
             <Label htmlFor="download720p">Download Link (720p)</Label>
             <Input id="download720p" name="download720p" placeholder="https://... (optional)" type="url" />
-            {state.errors?.download720p && <p className="text-sm text-destructive mt-1">{state.errors.download720p[0]}</p>}
+            {state?.errors?.download720p && <p className="text-sm text-destructive mt-1">{state.errors.download720p[0]}</p>}
           </div>
           <div>
             <Label htmlFor="download1080p">Download Link (1080p)</Label>
             <Input id="download1080p" name="download1080p" placeholder="https://... (optional)" type="url" />
-            {state.errors?.download1080p && <p className="text-sm text-destructive mt-1">{state.errors.download1080p[0]}</p>}
+            {state?.errors?.download1080p && <p className="text-sm text-destructive mt-1">{state.errors.download1080p[0]}</p>}
           </div>
           <SubmitButton />
         </form>
