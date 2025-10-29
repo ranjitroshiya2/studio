@@ -1,0 +1,97 @@
+"use server";
+
+import { z } from "zod";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from './firebase';
+import { revalidatePath } from 'next/cache';
+
+// --- Login Action ---
+
+export async function login(prevState: { error: string } | undefined, formData: FormData) {
+  const username = formData.get("username");
+  const password = formData.get("password");
+
+  if (username === "STRANGER" && password === "Nilu@1999") {
+    const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+    cookies().set("mkv-zone-session", "authenticated", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      expires,
+      path: "/",
+      sameSite: "strict",
+    });
+    redirect("/admin");
+  }
+
+  return { error: "Invalid username or password." };
+}
+
+export async function logout() {
+  cookies().delete("mkv-zone-session");
+  redirect("/admin/login");
+}
+
+
+// --- Movie Actions ---
+
+const movieSchema = z.object({
+  title: z.string().min(1, "Title is required."),
+  description: z.string().min(1, "Description is required."),
+  imageUrl: z.string().url("Must be a valid URL."),
+  embedCode: z.string().min(1, "Embed code is required."),
+  download720p: z.string().url("Must be a valid URL.").optional().or(z.literal('')),
+  download1080p: z.string().url("Must be a valid URL.").optional().or(z.literal('')),
+});
+
+export type MovieFormState = {
+  message: string;
+  errors?: {
+    title?: string[];
+    description?: string[];
+    imageUrl?: string[];
+    embedCode?: string[];
+    download720p?: string[];
+    download1080p?: string[];
+  };
+  success: boolean;
+};
+
+export async function addMovie(
+  prevState: MovieFormState,
+  formData: FormData
+): Promise<MovieFormState> {
+  const validatedFields = movieSchema.safeParse({
+    title: formData.get("title"),
+    description: formData.get("description"),
+    imageUrl: formData.get("imageUrl"),
+    embedCode: formData.get("embedCode"),
+    download720p: formData.get("download720p"),
+    download1080p: formData.get("download1080p"),
+  });
+
+  if (!validatedFields.success) {
+    return {
+      message: "Failed to add movie. Please check the errors.",
+      errors: validatedFields.error.flatten().fieldErrors,
+      success: false,
+    };
+  }
+  
+  try {
+    const moviesCollection = collection(db, 'movies');
+    await addDoc(moviesCollection, {
+      ...validatedFields.data,
+      createdAt: serverTimestamp(),
+    });
+
+    revalidatePath('/');
+    revalidatePath('/admin');
+    
+    return { message: "Movie added successfully!", success: true };
+  } catch (e) {
+    console.error(e);
+    return { message: "Database error: Failed to add movie.", success: false };
+  }
+}
