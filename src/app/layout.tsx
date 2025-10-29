@@ -3,6 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { Inter, Bebas_Neue } from 'next/font/google';
 import { Footer } from '@/components/footer';
+import Script from 'next/script';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -34,6 +35,16 @@ export default function RootLayout({
         </div>
         <Footer />
         <Toaster />
+        <Script id="startio-sdk" strategy="afterInteractive">
+          {`
+            window.startio_app_id = '209209404';
+            window.startio_ad_format = 'banner';
+          `}
+        </Script>
+        <Script
+          src="//s.start.io/startio.js"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
