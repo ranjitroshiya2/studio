@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from 'react';
-import { useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useFormState, useFormStatus } from 'react-dom';
 import { useToast } from '@/hooks/use-toast';
 import { addMovie, type MovieFormState } from '@/lib/actions';
 import { Label } from '@/components/ui/label';
@@ -15,6 +14,7 @@ import { Loader2 } from 'lucide-react';
 const initialState: MovieFormState = {
   message: "",
   success: false,
+  errors: {},
 };
 
 function SubmitButton() {
@@ -28,12 +28,12 @@ function SubmitButton() {
 }
 
 export function MovieForm() {
-  const [state, formAction, isPending] = useActionState(addMovie, initialState);
+  const [state, formAction] = useFormState(addMovie, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (state?.message && !isPending) {
+    if (state?.message) {
       if (state.success) {
         toast({
           title: "Success",
@@ -48,7 +48,7 @@ export function MovieForm() {
         });
       }
     }
-  }, [state, isPending, toast]);
+  }, [state]);
 
   return (
     <Card>

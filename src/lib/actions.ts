@@ -90,7 +90,7 @@ export async function addMovie(
     revalidatePath('/');
     revalidatePath('/admin');
     
-    return { message: "Movie added successfully!", success: true };
+    return { message: "Movie added successfully!", success: true, errors: {} };
   } catch (e) {
     console.error(e);
     // It's better to provide a more specific error message if possible
