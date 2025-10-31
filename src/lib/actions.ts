@@ -8,6 +8,7 @@ import { db } from './firebase';
 import { revalidatePath } from 'next/cache';
 import type { Movie, MovieWithDate } from "./types";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { FirestorePermissionError } from "@/firebase/errors";
 
 // --- Login Action ---
 
@@ -100,30 +101,37 @@ export async function addMovie(
   }
 }
 
-export async function getMovies(): Promise<MovieWithDate[]> {
-  try {
+export async function getMovies(): Promise<MovieWithDate[] | { error: string }> {
     const moviesRef = collection(db, 'movies');
     const q = query(moviesRef, orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(q);
-    const movies = querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      const createdAt = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
-      return {
-        id: doc.id,
-        title: data.title,
-        description: data.description,
-        imageUrl: data.imageUrl,
-        embedCode: data.embedCode,
-        download720p: data.download720p,
-        download1080p: data.download1080p,
-        createdAt: createdAt,
-      } as MovieWithDate;
-    });
-    return movies;
-  } catch (error) {
-    console.error("Error fetching movies: ", error);
-    return [];
-  }
+    
+    try {
+        const querySnapshot = await getDocs(q);
+        const movies = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            const createdAt = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
+            return {
+                id: doc.id,
+                title: data.title,
+                description: data.description,
+                imageUrl: data.imageUrl,
+                embedCode: data.embedCode,
+                download720p: data.download720p,
+                download1080p: data.download1080p,
+                createdAt: createdAt,
+            } as MovieWithDate;
+        });
+        return movies;
+    } catch (error: any) {
+        if (error.code === 'permission-denied') {
+             throw new FirestorePermissionError({
+                path: moviesRef.path,
+                operation: 'list',
+            });
+        }
+        console.error("An unexpected error occurred while fetching movies: ", error);
+        return { error: "An unexpected error occurred. Please check the server logs." };
+    }
 }
 
 export async function getMovie(id: string): Promise<Movie | null> {

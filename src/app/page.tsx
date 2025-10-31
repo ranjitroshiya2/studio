@@ -3,15 +3,40 @@ import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Header } from '@/components/header';
 import { getMovies } from '@/lib/actions';
+import { AlertTriangle } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default async function Home() {
-  const movies = await getMovies();
+  let moviesOrError;
+  try {
+    moviesOrError = await getMovies();
+  } catch (e: any) {
+    moviesOrError = { error: e.message };
+  }
+
+  const movies = Array.isArray(moviesOrError) ? moviesOrError : [];
+  const error = !Array.isArray(moviesOrError) ? moviesOrError.error : null;
+
 
   return (
     <>
       <Header />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {movies.length > 0 ? (
+        {error ? (
+          <div className="flex flex-col items-center justify-center text-center h-[60vh]">
+            <Alert variant="destructive" className="max-w-2xl">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>Permission Error</AlertTitle>
+              <AlertDescription>
+                <p className="mb-4">Could not load movies due to a permission error from Firestore.</p>
+                <p className="mb-2">Please try the action again to trigger the new detailed error message.</p>
+                <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">
+                  {error}
+                </code>
+              </AlertDescription>
+            </Alert>
+          </div>
+        ) : movies.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
             {movies.map(movie => (
               <Link href={`/movie/${movie.id}`} key={movie.id} className="group">
@@ -40,7 +65,7 @@ export default async function Home() {
           <div className="flex flex-col items-center justify-center text-center h-[60vh]">
             <h2 className="text-2xl font-bold mb-2">No Movies Found</h2>
             <p className="text-muted-foreground max-w-md">
-              Please check your Firebase configuration. If setup is correct, add some movies through the Admin Panel to see them here.
+              The connection to the database was successful, but there are no movies. Add some movies through the Admin Panel to see them here.
             </p>
           </div>
         )}
