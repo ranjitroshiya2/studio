@@ -48,7 +48,7 @@ export function MovieForm() {
         });
       }
     }
-  }, [state]);
+  }, [state, toast]);
 
   return (
     <Card>

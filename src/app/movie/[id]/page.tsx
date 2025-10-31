@@ -1,29 +1,10 @@
 import { notFound } from 'next/navigation';
-import { doc, getDoc } from 'firebase/firestore';
 import { Download } from 'lucide-react';
-
-import { db } from '@/lib/firebase';
-import type { Movie } from '@/lib/types';
+import { getMovie } from '@/lib/actions';
 import { Header } from '@/components/header';
 import { VideoPlayer } from '@/components/video-player';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-
-async function getMovie(id: string): Promise<Movie | null> {
-  try {
-    const docRef = doc(db, 'movies', id);
-    const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists()) {
-      return { id: docSnap.id, ...docSnap.data() } as Movie;
-    } else {
-      return null;
-    }
-  } catch (error) {
-    console.error("Error fetching movie:", error);
-    return null;
-  }
-}
 
 export default async function MoviePage({ params }: { params: { id: string } }) {
   const movie = await getMovie(params.id);

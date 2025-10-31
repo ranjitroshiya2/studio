@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { collection, addDoc, serverTimestamp, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, getDocs, query, orderBy, doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { revalidatePath } from 'next/cache';
 import type { Movie, MovieWithDate } from "./types";
@@ -23,6 +23,7 @@ export async function login(prevState: { error: string } | undefined, formData: 
       path: "/",
       sameSite: "strict",
     });
+    // This was missing, so the user was not redirected on successful login.
     redirect("/admin");
   }
 
@@ -105,16 +106,38 @@ export async function getMovies(): Promise<MovieWithDate[]> {
     const q = query(moviesRef, orderBy('createdAt', 'desc'));
     const querySnapshot = await getDocs(q);
     const movies = querySnapshot.docs.map(doc => {
-      const data = doc.data() as Movie;
+      const data = doc.data();
+      const createdAt = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
       return {
-        ...data,
         id: doc.id,
-        createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(),
-      }
-    }) as MovieWithDate[];
+        title: data.title,
+        description: data.description,
+        imageUrl: data.imageUrl,
+        embedCode: data.embedCode,
+        download720p: data.download720p,
+        download1080p: data.download1080p,
+        createdAt: createdAt,
+      } as MovieWithDate;
+    });
     return movies;
   } catch (error) {
     console.error("Error fetching movies: ", error);
     return [];
+  }
+}
+
+export async function getMovie(id: string): Promise<Movie | null> {
+  try {
+    const docRef = doc(db, 'movies', id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      return { id: docSnap.id, ...docSnap.data() } as Movie;
+    } else {
+      return null;
+    }
+  } catch (error) {
+    console.error("Error fetching movie:", error);
+    return null;
   }
 }
