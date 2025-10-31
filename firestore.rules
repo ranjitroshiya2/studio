@@ -54,17 +54,16 @@ service cloud.firestore {
     /**
      * @description Rules for the /movies/{movieId} collection.
      * @path /movies/{movieId}
+     * @allow (get) - Any user can view a single movie.
+     * @allow (list) - Any user can list all movies.
      * @allow (create) - An admin can create a movie.
      * @allow (update) - An admin can update a movie.
      * @allow (delete) - An admin can delete a movie.
-     * @deny (create) - A non-admin user cannot create a movie.
-     * @deny (update) - A non-admin user cannot update a movie.
-     * @deny (delete) - A non-admin user cannot delete a movie.
-     * @principle Enforces admin-only access for creating, updating, and deleting movies.
+     * @principle Enforces public read access while restricting write operations to admins.
      */
     match /movies/{movieId} {
       allow get: if true;
-      allow list: if isAdmin();
+      allow list: if true;
       allow create: if isAdmin();
       allow update: if isAdmin();
       allow delete: if isAdmin();
