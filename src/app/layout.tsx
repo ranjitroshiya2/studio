@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { Inter, Bebas_Neue } from 'next/font/google';
 import { Footer } from '@/components/footer';
 import Script from 'next/script';
+import { FirebaseClientProvider } from '@/firebase';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -30,11 +31,13 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${bebasNeue.variable} dark`}>
       <body className="font-body antialiased flex flex-col min-h-screen">
-        <div className="flex-grow">
-          {children}
-        </div>
-        <Footer />
-        <Toaster />
+        <FirebaseClientProvider>
+          <div className="flex-grow">
+            {children}
+          </div>
+          <Footer />
+          <Toaster />
+        </FirebaseClientProvider>
         <Script id="startio-sdk" strategy="afterInteractive">
           {`
             window.startio_app_id = '209209404';

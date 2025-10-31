@@ -7,6 +7,7 @@ import { collection, addDoc, serverTimestamp, getDocs, query, orderBy, doc, getD
 import { db } from './firebase';
 import { revalidatePath } from 'next/cache';
 import type { Movie, MovieWithDate } from "./types";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 // --- Login Action ---
 
@@ -23,7 +24,6 @@ export async function login(prevState: { error: string } | undefined, formData: 
       path: "/",
       sameSite: "strict",
     });
-    // This was missing, so the user was not redirected on successful login.
     redirect("/admin");
   }
 
@@ -83,7 +83,7 @@ export async function addMovie(
   
   try {
     const moviesCollection = collection(db, 'movies');
-    await addDoc(moviesCollection, {
+    await addDocumentNonBlocking(moviesCollection, {
       ...validatedFields.data,
       createdAt: serverTimestamp(),
     });
