@@ -16,3 +16,16 @@ export type MovieWithDate = Omit<Movie, 'createdAt'> & {
   id: string;
   createdAt: Date;
 }
+
+export type RewardClaim = {
+    id: string;
+    name: string;
+    phone: string;
+    address: string;
+    pincode: string;
+    claimedAt: Timestamp;
+}
+
+export type RewardClaimWithDate = Omit<RewardClaim, 'claimedAt'> & {
+    claimedAt: Date;
+}

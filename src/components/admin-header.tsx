@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { logout } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { LogOut, Home } from 'lucide-react';
+import { LogOut, Home, Gift } from 'lucide-react';
 
 export function AdminHeader() {
   return (
@@ -14,6 +14,12 @@ export function AdminHeader() {
         </Link>
         <div className="flex items-center gap-2">
             <Button variant="ghost" asChild>
+                <Link href="/admin/rewards">
+                    <Gift className="mr-2 h-4 w-4" />
+                    Rewards
+                </Link>
+            </Button>
+             <Button variant="ghost" asChild>
                 <Link href="/">
                     <Home className="mr-2 h-4 w-4" />
                     View Site

@@ -1,3 +1,5 @@
+'use client';
+
 import { notFound } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { getMovie } from '@/lib/actions';
@@ -5,12 +7,70 @@ import { Header } from '@/components/header';
 import { VideoPlayer } from '@/components/video-player';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { useEffect, useState } from 'react';
+import type { Movie } from '@/lib/types';
+import { RewardTracker } from '@/components/reward-tracker';
 
-export default async function MoviePage({ params }: { params: { id: string } }) {
-  const movie = await getMovie(params.id);
+export default function MoviePage({ params }: { params: { id: string } }) {
+  const [movie, setMovie] = useState<Movie | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  const [watchedMovies, setWatchedMovies] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    const saved = localStorage.getItem('watchedMovies');
+    return saved ? JSON.parse(saved) : [];
+  });
+  
+  const coins = watchedMovies.length * 100;
+
+  useEffect(() => {
+    async function fetchMovie() {
+      setIsLoading(true);
+      const fetchedMovie = await getMovie(params.id);
+      if (!fetchedMovie) {
+        notFound();
+      } else {
+        setMovie(fetchedMovie);
+      }
+      setIsLoading(false);
+    }
+    fetchMovie();
+  }, [params.id]);
+  
+  const handlePlay = (movieId: string) => {
+    if (!watchedMovies.includes(movieId)) {
+      const newWatchedMovies = [...watchedMovies, movieId];
+      setWatchedMovies(newWatchedMovies);
+      localStorage.setItem('watchedMovies', JSON.stringify(newWatchedMovies));
+    }
+  };
+  
+  if (isLoading) {
+      return (
+        <>
+            <Header />
+            <main className="container mx-auto px-4 py-8">
+                <div className="max-w-4xl mx-auto">
+                    <div className="aspect-video w-full bg-muted animate-pulse rounded-lg"></div>
+                    <div className="h-10 w-3/4 bg-muted animate-pulse rounded-md mt-4"></div>
+                    <div className="h-8 w-1/2 bg-muted animate-pulse rounded-md mt-6"></div>
+                    <Separator className="my-8 bg-border/50" />
+                    <div className="h-6 w-1/4 bg-muted animate-pulse rounded-md mb-4"></div>
+                    <div className="space-y-2">
+                        <div className="h-4 w-full bg-muted animate-pulse rounded-md"></div>
+                        <div className="h-4 w-full bg-muted animate-pulse rounded-md"></div>
+                        <div className="h-4 w-5/6 bg-muted animate-pulse rounded-md"></div>
+                    </div>
+                </div>
+            </main>
+        </>
+      )
+  }
 
   if (!movie) {
-    notFound();
+    // This will be caught by notFound() in a real scenario after loading,
+    // but this is a fallback.
+    return null;
   }
 
   return (
@@ -22,9 +82,13 @@ export default async function MoviePage({ params }: { params: { id: string } }) 
             imageUrl={movie.imageUrl}
             embedCode={movie.embedCode}
             title={movie.title}
+            movieId={movie.id}
+            onPlay={handlePlay}
           />
           
           <h1 className="text-3xl md:text-4xl font-bold font-headline my-4">{movie.title}</h1>
+
+          <RewardTracker coins={coins} />
           
           <div className="mt-6 flex items-center gap-4 flex-wrap">
             {movie.download720p && (

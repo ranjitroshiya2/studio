@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { PlayCircle } from 'lucide-react';
 
@@ -8,20 +8,27 @@ type VideoPlayerProps = {
   imageUrl: string;
   embedCode: string;
   title: string;
+  movieId: string;
+  onPlay: (movieId: string) => void;
 };
 
-export function VideoPlayer({ imageUrl, embedCode, title }: VideoPlayerProps) {
+export function VideoPlayer({ imageUrl, embedCode, title, movieId, onPlay }: VideoPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
+
+  const handlePlayClick = () => {
+    setIsPlaying(true);
+    onPlay(movieId);
+  };
 
   if (!isPlaying) {
     return (
       <div
         className="relative aspect-video w-full cursor-pointer group overflow-hidden rounded-lg shadow-lg bg-card"
-        onClick={() => setIsPlaying(true)}
+        onClick={handlePlayClick}
         aria-label={`Play movie ${title}`}
         role="button"
         tabIndex={0}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setIsPlaying(true)}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handlePlayClick()}
       >
         <Image
           src={imageUrl}

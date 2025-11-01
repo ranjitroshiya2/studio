@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { collection, addDoc, serverTimestamp, getDocs, query, orderBy, doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { revalidatePath } from 'next/cache';
-import type { Movie, MovieWithDate } from "./types";
+import type { Movie, MovieWithDate, RewardClaimWithDate } from "./types";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { FirestorePermissionError } from "@/firebase/errors";
 
@@ -16,6 +16,8 @@ export async function login(prevState: { error: string } | undefined, formData: 
   const username = formData.get("username");
   const password = formData.get("password");
 
+  // WARNING: This is an insecure way to handle authentication.
+  // This should be replaced with a proper authentication system.
   if (username === "STRANGER" && password === "Nilu@1999") {
     const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
     cookies().set("mkv-zone-session", "authenticated", {
@@ -148,4 +150,89 @@ export async function getMovie(id: string): Promise<Movie | null> {
     console.error("Error fetching movie:", error);
     return null;
   }
+}
+
+
+// --- Reward Actions ---
+const claimSchema = z.object({
+    name: z.string().min(1, 'Name is required'),
+    phone: z.string().min(10, 'A valid phone number is required'),
+    address: z.string().min(1, 'Address is required'),
+    pincode: z.string().min(1, 'Pincode is required'),
+});
+
+export type ClaimFormState = {
+    message: string;
+    errors?: {
+        name?: string[];
+        phone?: string[];
+        address?: string[];
+        pincode?: string[];
+    },
+    success: boolean;
+}
+
+export async function submitClaim(prevState: ClaimFormState, formData: FormData): Promise<ClaimFormState> {
+    const validatedFields = claimSchema.safeParse({
+        name: formData.get('name'),
+        phone: formData.get('phone'),
+        address: formData.get('address'),
+        pincode: formData.get('pincode'),
+    });
+
+    if (!validatedFields.success) {
+        return {
+            success: false,
+            message: 'Invalid form data. Please check the errors.',
+            errors: validatedFields.error.flatten().fieldErrors,
+        }
+    }
+
+    try {
+        const claimsCollection = collection(db, 'claims');
+        await addDoc(claimsCollection, {
+            ...validatedFields.data,
+            claimedAt: serverTimestamp(),
+        });
+
+        revalidatePath('/admin/rewards');
+
+        return {
+            success: true,
+            message: 'Your reward has been claimed successfully! You will be contacted shortly.',
+            errors: {},
+        }
+
+    } catch (e) {
+        console.error(e);
+        const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+        return {
+            success: false,
+            message: `Database Error: Could not submit your claim. ${errorMessage}`,
+        }
+    }
+}
+
+
+export async function getClaims(): Promise<RewardClaimWithDate[]> {
+    const claimsRef = collection(db, 'claims');
+    const q = query(claimsRef, orderBy('claimedAt', 'desc'));
+    
+    try {
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                name: data.name,
+                phone: data.phone,
+                address: data.address,
+                pincode: data.pincode,
+                claimedAt: data.claimedAt.toDate(),
+            } as RewardClaimWithDate;
+        });
+    } catch (error) {
+        console.error("Error fetching claims:", error);
+        return [];
+    }
 }
