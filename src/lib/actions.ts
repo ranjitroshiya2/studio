@@ -3,13 +3,33 @@
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { collection, addDoc, serverTimestamp, getDocs, query, orderBy, doc, getDoc } from 'firebase/firestore';
-import { db } from './firebase';
+import { collection, addDoc, serverTimestamp, getDocs, query, orderBy, doc, getDoc, setDoc } from 'firebase/firestore';
+import { getFirestore } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { Movie, MovieWithDate, RewardClaimWithDate } from "./types";
 import { FirestorePermissionError } from "@/firebase/errors";
-import { signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { auth } from "./firebase";
+import { initializeApp, getApps, getApp } from "firebase/app";
+import { getAuth } from "firebase/auth";
+
+// This is a server-side only file, so we can initialize a temporary app instance.
+// Note: This is NOT the same as the client-side initialization.
+const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+};
+
+let app;
+if (getApps().length === 0) {
+  app = initializeApp(firebaseConfig, "server-actions-app");
+} else {
+  app = getApp("server-actions-app");
+}
+const db = getFirestore(app);
+const auth = getAuth(app);
 
 
 // --- Movie Actions ---
@@ -219,10 +239,12 @@ export async function getClaims(): Promise<RewardClaimWithDate[]> {
         });
     } catch (error: any) {
         if (error.code === 'permission-denied') {
-            console.error("Permission denied when fetching claims. Ensure admin user has read access to the 'claims' collection in Firestore rules.");
-        } else {
-            console.error("Error fetching claims:", error);
+             throw new FirestorePermissionError({
+                path: claimsRef.path,
+                operation: 'list',
+            });
         }
+        console.error("Error fetching claims:", error);
         return [];
     }
 }
