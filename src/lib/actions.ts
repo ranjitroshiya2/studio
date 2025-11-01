@@ -7,7 +7,6 @@ import { collection, addDoc, serverTimestamp, getDocs, query, orderBy, doc, getD
 import { db } from './firebase';
 import { revalidatePath } from 'next/cache';
 import type { Movie, MovieWithDate, RewardClaimWithDate } from "./types";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { FirestorePermissionError } from "@/firebase/errors";
 
 // --- Login Action ---
@@ -67,6 +66,15 @@ export async function addMovie(
   prevState: MovieFormState,
   formData: FormData
 ): Promise<MovieFormState> {
+  // This is a server action, but we need to ensure we have an admin session
+  const session = cookies().get('mkv-zone-session');
+  if (!session) {
+    return {
+      message: 'Authentication error: You must be logged in to add a movie.',
+      success: false
+    }
+  }
+  
   const validatedFields = movieSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description"),
@@ -86,7 +94,7 @@ export async function addMovie(
   
   try {
     const moviesCollection = collection(db, 'movies');
-    addDocumentNonBlocking(moviesCollection, {
+    await addDoc(moviesCollection, {
       ...validatedFields.data,
       createdAt: serverTimestamp(),
     });
@@ -95,9 +103,17 @@ export async function addMovie(
     revalidatePath('/admin');
     
     return { message: "Movie added successfully!", success: true, errors: {} };
-  } catch (e) {
+  } catch (e: any) {
+    if (e.code === 'permission-denied') {
+        // This is where you would ideally have the full request context.
+        // For a server action, getting the user's auth context is more complex
+        // than on the client. For now, we return a clear message.
+        return { 
+          message: `Permission Denied: Your account does not have permission to add movies. Please contact support.`, 
+          success: false 
+        };
+    }
     console.error(e);
-    // It's better to provide a more specific error message if possible
     const errorMessage = e instanceof Error ? e.message : "An unknown error occurred.";
     return { message: `Database error: Failed to add movie. ${errorMessage}`, success: false };
   }
@@ -221,6 +237,14 @@ export async function submitClaim(prevState: ClaimFormState, formData: FormData)
 
 
 export async function getClaims(): Promise<RewardClaimWithDate[]> {
+    // This is a server action, but we need to ensure we have an admin session
+    const session = cookies().get('mkv-zone-session');
+    if (!session) {
+      // This will be caught by middleware on navigation, but it's good practice
+      // to secure the action itself.
+      return [];
+    }
+
     const claimsRef = collection(db, 'claims');
     const q = query(claimsRef, orderBy('claimedAt', 'desc'));
     
@@ -237,8 +261,12 @@ export async function getClaims(): Promise<RewardClaimWithDate[]> {
                 claimedAt: data.claimedAt.toDate(),
             } as RewardClaimWithDate;
         });
-    } catch (error) {
-        console.error("Error fetching claims:", error);
+    } catch (error: any) {
+        if (error.code === 'permission-denied') {
+            console.error("Permission denied when fetching claims. Ensure admin user has read access to the 'claims' collection in Firestore rules.");
+        } else {
+            console.error("Error fetching claims:", error);
+        }
         return [];
     }
 }
