@@ -86,7 +86,7 @@ export async function addMovie(
   
   try {
     const moviesCollection = collection(db, 'movies');
-    await addDocumentNonBlocking(moviesCollection, {
+    addDocumentNonBlocking(moviesCollection, {
       ...validatedFields.data,
       createdAt: serverTimestamp(),
     });
@@ -132,7 +132,7 @@ export async function getMovies(): Promise<MovieWithDate[] | { error: string }> 
             });
         }
         console.error("An unexpected error occurred while fetching movies: ", error);
-        return { error: "An unexpected error occurred. Please check the server logs." };
+        throw new Error("An unexpected error occurred. Please check the server logs.");
     }
 }
 
@@ -147,8 +147,14 @@ export async function getMovie(id: string): Promise<Movie | null> {
       return null;
     }
   } catch (error) {
+    if (error instanceof Error && 'code' in error && (error as any).code === 'permission-denied') {
+      throw new FirestorePermissionError({
+        path: doc(db, 'movies', id).path,
+        operation: 'get',
+      });
+    }
     console.error("Error fetching movie:", error);
-    return null;
+    throw new Error("Could not fetch movie. Please check server logs.");
   }
 }
 

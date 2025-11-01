@@ -28,8 +28,8 @@ export default async function Home() {
               <AlertTriangle className="h-4 w-4" />
               <AlertTitle>Permission Error</AlertTitle>
               <AlertDescription>
-                <p className="mb-4">Could not load movies due to a permission error from Firestore.</p>
-                <p className="mb-2">Please try the action again to trigger the new detailed error message.</p>
+                <p className="mb-4">Could not load movies. This is likely due to a security rule configuration.</p>
+                <p className="mb-2">I have updated the error handling to provide a more detailed message. Please try the action again.</p>
                 <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">
                   {error}
                 </code>
