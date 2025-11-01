@@ -88,7 +88,13 @@
           "format": "date-time"
         }
       },
-      "required": ["name", "phone", "address", "pincode", "claimedAt"]
+      "required": [
+        "name",
+        "phone",
+        "address",
+        "pincode",
+        "claimedAt"
+      ]
     }
   },
   "auth": {
@@ -138,7 +144,7 @@
           "schema": {
             "$ref": "#/backend/entities/RewardClaim"
           },
-          "description": "Stores user reward claim submissions.",
+          "description": "Stores user reward claim submissions. Any user can create a claim, but only admins can read the list.",
           "params": [
             {
               "name": "claimId",

@@ -9,10 +9,13 @@
  * Data Structure:
  * - /movies/{movieId}: Stores movie data. All documents are publicly readable.
  * - /admins/{adminId}: Stores administrator user data. Only admins can create/modify these documents.
+ * - /claims/{claimId}: Stores user reward claim submissions.
  *
  * Key Security Decisions:
  * - Movies are publicly readable to allow for easy browsing.
  * - Only authenticated admins can create, update, or delete movies.
+ * - Any user can create a reward claim.
+ * - Only admins can read the list of reward claims.
  * - The rules explicitly prevent listing of the `/admins` collection.
  *
  * Denormalization for Authorization:
@@ -52,6 +55,19 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.auth.uid == adminId;
       allow update: if false;
       allow delete: if false;
+    }
+    
+    /**
+     * @description Rules for the /claims/{claimId} collection.
+     * @path /claims/{claimId}
+     * @allow (create) - Any user can create a claim.
+     * @allow (list, get) - Only admins can read the list of claims.
+     * @deny (update, delete) - No one can update or delete a claim.
+     */
+    match /claims/{claimId} {
+      allow get, list: if isAdmin();
+      allow create: if true;
+      allow update, delete: if false;
     }
 
     // --- Helper Functions ---
