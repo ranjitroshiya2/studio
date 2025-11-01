@@ -103,7 +103,7 @@ export async function addMovie(
   }
 }
 
-export async function getMovies(): Promise<MovieWithDate[] | { error: string }> {
+export async function getMovies(): Promise<MovieWithDate[]> {
     const moviesRef = collection(db, 'movies');
     const q = query(moviesRef, orderBy('createdAt', 'desc'));
     
