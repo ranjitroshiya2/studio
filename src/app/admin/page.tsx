@@ -1,3 +1,8 @@
+"use client";
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useUser } from '@/firebase';
 import { getMovies } from '@/lib/actions';
 import type { MovieWithDate } from '@/lib/types';
 import { MovieForm } from '@/components/movie-form';
@@ -12,10 +17,40 @@ import {
 } from "@/components/ui/table";
 import Image from 'next/image';
 import { format } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
-export default async function AdminPage() {
-  const movies = await getMovies();
+export default function AdminPage() {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+  const [movies, setMovies] = useState<MovieWithDate[]>([]);
+  const [isLoadingMovies, setIsLoadingMovies] = useState(true);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/admin/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  useEffect(() => {
+    async function loadMovies() {
+      if (user) {
+        setIsLoadingMovies(true);
+        const fetchedMovies = await getMovies();
+        setMovies(fetchedMovies);
+        setIsLoadingMovies(false);
+      }
+    }
+    loadMovies();
+  }, [user]);
+
+  if (isUserLoading || !user) {
+    return (
+       <div className="flex items-center justify-center min-h-screen">
+          <Skeleton className="h-screen w-full" />
+        </div>
+    )
+  }
   
   return (
     <div className="min-h-screen">
@@ -41,7 +76,13 @@ export default async function AdminPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {movies.length > 0 ? movies.map((movie) => (
+                  {isLoadingMovies ? (
+                     <TableRow>
+                        <TableCell colSpan={4} className="h-24 text-center">
+                          Loading movies...
+                        </TableCell>
+                      </TableRow>
+                  ) : movies.length > 0 ? movies.map((movie) => (
                     <TableRow key={movie.id}>
                       <TableCell className="hidden sm:table-cell">
                         <Image

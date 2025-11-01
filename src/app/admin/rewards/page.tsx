@@ -1,4 +1,10 @@
+"use client";
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useUser } from '@/firebase';
 import { getClaims } from '@/lib/actions';
+import type { RewardClaimWithDate } from '@/lib/types';
 import { AdminHeader } from '@/components/admin-header';
 import {
   Table,
@@ -9,10 +15,41 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { format } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export default async function RewardsPage() {
-  const claims = await getClaims();
-  
+
+export default function RewardsPage() {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+  const [claims, setClaims] = useState<RewardClaimWithDate[]>([]);
+  const [isLoadingClaims, setIsLoadingClaims] = useState(true);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/admin/login');
+    }
+  }, [user, isUserLoading, router]);
+
+   useEffect(() => {
+    async function loadClaims() {
+      if (user) {
+        setIsLoadingClaims(true);
+        const fetchedClaims = await getClaims();
+        setClaims(fetchedClaims);
+        setIsLoadingClaims(false);
+      }
+    }
+    loadClaims();
+  }, [user]);
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Skeleton className="h-screen w-full" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen">
       <AdminHeader />
@@ -31,7 +68,13 @@ export default async function RewardsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {claims.length > 0 ? claims.map((claim) => (
+                  {isLoadingClaims ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center h-24">
+                          Loading claims...
+                        </TableCell>
+                      </TableRow>
+                  ) : claims.length > 0 ? claims.map((claim) => (
                     <TableRow key={claim.id}>
                       <TableCell className="font-medium text-muted-foreground whitespace-nowrap">
                         {format(claim.claimedAt, 'PPp')}

@@ -8,34 +8,8 @@ import { db } from './firebase';
 import { revalidatePath } from 'next/cache';
 import type { Movie, MovieWithDate, RewardClaimWithDate } from "./types";
 import { FirestorePermissionError } from "@/firebase/errors";
-
-// --- Login Action ---
-
-export async function login(prevState: { error: string } | undefined, formData: FormData) {
-  const username = formData.get("username");
-  const password = formData.get("password");
-
-  // WARNING: This is an insecure way to handle authentication.
-  // This should be replaced with a proper authentication system.
-  if (username === "STRANGER" && password === "Nilu@1999") {
-    const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
-    cookies().set("mkv-zone-session", "authenticated", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      expires,
-      path: "/",
-      sameSite: "strict",
-    });
-    redirect("/admin");
-  }
-
-  return { error: "Invalid username or password." };
-}
-
-export async function logout() {
-  cookies().delete("mkv-zone-session");
-  redirect("/admin/login");
-}
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { auth } from "./firebase";
 
 
 // --- Movie Actions ---
@@ -66,14 +40,6 @@ export async function addMovie(
   prevState: MovieFormState,
   formData: FormData
 ): Promise<MovieFormState> {
-  // This is a server action, but we need to ensure we have an admin session
-  const session = cookies().get('mkv-zone-session');
-  if (!session) {
-    return {
-      message: 'Authentication error: You must be logged in to add a movie.',
-      success: false
-    }
-  }
   
   const validatedFields = movieSchema.safeParse({
     title: formData.get("title"),
@@ -104,14 +70,12 @@ export async function addMovie(
     
     return { message: "Movie added successfully!", success: true, errors: {} };
   } catch (e: any) {
-    if (e.code === 'permission-denied') {
-        // This is where you would ideally have the full request context.
-        // For a server action, getting the user's auth context is more complex
-        // than on the client. For now, we return a clear message.
-        return { 
-          message: `Permission Denied: Your account does not have permission to add movies. Please contact support.`, 
-          success: false 
-        };
+     if (e.code === 'permission-denied') {
+       throw new FirestorePermissionError({
+        path: 'movies',
+        operation: 'create',
+        requestResourceData: validatedFields.data,
+      });
     }
     console.error(e);
     const errorMessage = e instanceof Error ? e.message : "An unknown error occurred.";
@@ -237,14 +201,6 @@ export async function submitClaim(prevState: ClaimFormState, formData: FormData)
 
 
 export async function getClaims(): Promise<RewardClaimWithDate[]> {
-    // This is a server action, but we need to ensure we have an admin session
-    const session = cookies().get('mkv-zone-session');
-    if (!session) {
-      // This will be caught by middleware on navigation, but it's good practice
-      // to secure the action itself.
-      return [];
-    }
-
     const claimsRef = collection(db, 'claims');
     const q = query(claimsRef, orderBy('claimedAt', 'desc'));
     

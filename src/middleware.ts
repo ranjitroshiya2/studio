@@ -1,26 +1,24 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-export function middleware(request: NextRequest) {
-  const sessionCookie = request.cookies.get('mkv-zone-session');
-  const { pathname } = request.nextUrl;
+export async function middleware(request: NextRequest) {
+    const { pathname } = request.nextUrl;
+    
+    // The middleware is now much simpler.
+    // Firebase Authentication is handled on the client-side,
+    // and secure pages will redirect if the user is not authenticated.
+    // This middleware is kept for potential future use (e.g. server-side checks)
+    // but does not need to do anything right now.
 
-  // If user is trying to access a protected admin page without a session, redirect to login
-  if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login') && !sessionCookie) {
-    const loginUrl = new URL('/admin/login', request.url);
-    return NextResponse.redirect(loginUrl);
-  }
+    if (pathname.startsWith('/api/')) {
+        // Example for API routes if needed in the future
+        return NextResponse.next();
+    }
 
-  // If user is logged in and tries to access login page, redirect to admin dashboard
-  if (pathname.startsWith('/admin/login') && sessionCookie) {
-    const adminUrl = new URL('/admin', request.url);
-    return NextResponse.redirect(adminUrl);
-  }
-
-  return NextResponse.next();
+    return NextResponse.next();
 }
 
 export const config = {
-  // Apply middleware to all admin routes
-  matcher: ['/admin/:path*'],
+  // This can be adjusted if specific middleware logic is added later
+  matcher: ['/admin/:path*', '/api/:path*'],
 };
