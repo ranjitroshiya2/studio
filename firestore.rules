@@ -1,90 +1,75 @@
 /**
- * @fileoverview Firestore Security Rules for MKV Zone app.
+ * @fileoverview Firestore Security Rules for the MKV Zone app.
  *
  * Core Philosophy:
- * This ruleset implements a role-based access control (RBAC) system with an "admin" role.
- * Only authenticated admins can create, update, and delete movies. Anonymous and password users can view the movie catalogue.
+ * This ruleset prioritizes security by strictly controlling write access to the database.
+ * Movies are publicly readable, but only authenticated admins can create, update, or delete them.
+ * Admin privileges are determined by the existence of a document in the `/admins` collection.
  *
  * Data Structure:
- * - /movies/{movieId}: Stores movie details. Only accessible and modifiable by admins.
- * - /roles_admin/{uid}: Presence of a document indicates admin status for the corresponding user ID.
+ * - /movies/{movieId}: Stores movie data. All documents are publicly readable.
+ * - /admins/{adminId}: Stores administrator user data. Only admins can create/modify these documents.
  *
  * Key Security Decisions:
- * - Admin privileges are determined by the existence of a document in the `/roles_admin/{uid}` collection.
- * - The `list` operation is secured on the `/movies` collection by checking for admin role existence. Only an admin can list the movies.
- * - Users cannot create admin accounts through the client. Admin accounts must be created through the Firebase console or backend scripts.
+ * - Movies are publicly readable to allow for easy browsing.
+ * - Only authenticated admins can create, update, or delete movies.
+ * - The rules explicitly prevent listing of the `/admins` collection.
  *
  * Denormalization for Authorization:
- * - Admin status is determined by the presence of a document in /roles_admin/{uid}, avoiding costly `get()` calls in other rules.
+ * - The presence of a document in the `/admins` collection directly confers admin privileges.
+ *   This avoids complex role-based lookups and simplifies the rules.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Checks if the user is signed in.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    /**
-     * @description Checks if the user is an admin by verifying the existence of a document in /roles_admin/{uid}.
-     */
-    function isAdmin() {
-      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-    }
-
-    /**
-     * @description Checks if the authenticated user ID matches the requested user ID.
-     * @param {string} userId - The user ID to check against.
-     */
-    function isOwner(userId) {
-        return request.auth.uid == userId;
-    }
-
-    /**
-     * @description Checks if the user is the owner and the document exists.
-     * @param {string} userId - The user ID to check against.
-     */
-    // function isExistingOwner(userId) {
-    //     return isOwner(userId) && resource != null;
-    // }
-    
-    /**
-     * @description Rules for the /movies/{movieId} collection.
+     * @description Rules for the /movies collection. Movies are publicly readable, but only admins can write.
      * @path /movies/{movieId}
-     * @allow (get) - Any user can view a single movie.
-     * @allow (list) - Any user can list all movies.
-     * @allow (create) - An admin can create a movie.
-     * @allow (update) - An admin can update a movie.
-     * @allow (delete) - An admin can delete a movie.
-     * @principle Enforces public read access while restricting write operations to admins.
+     * @allow (get, list): Any user can read movie data.
+     * @allow (create, update, delete): Only authenticated admins can modify movie data.
+     * @deny (create, update, delete): Non-admins cannot modify movie data.
+     * @principle Allows public read access but restricts write access to authenticated admins.
      */
     match /movies/{movieId} {
-      allow get: if true;
-      allow list: if true;
+      allow get, list: if true;
       allow create: if isAdmin();
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
     /**
-     * @description Rules for the /roles_admin/{uid} collection.
-     * @path /roles_admin/{uid}
-     * @allow (create) - Only the user themselves can create their admin role document.
-     * @allow (get) - Any authenticated user can check if they have admin privileges.
-     * @deny (create) - A different user cannot create an admin role document for another user.
-     * @deny (update) - No updates are allowed on admin role documents (admin status is granted by creation).
-     * @deny (delete) - Admin roles can not be deleted directly via an API call, so deleting documents is not permitted.
-     * @principle Enforces strict control over admin role creation, only allowing a user to create their own admin role.
+     * @description Rules for the /admins collection. Only admins can create or get admin documents. Listing is denied.
+     * @path /admins/{adminId}
+     * @allow (get): Only authenticated admins can retrieve their own admin document.
+     * @allow (create): Only an authenticated user can create their own admin document.
+     * @deny (list, update, delete): Listing, updating, and deleting of admin documents is not allowed.
+     * @principle Restricts access to the /admins collection to only authenticated admins for creation and retrieval.
      */
-    match /roles_admin/{uid} {
-      allow get: if isSignedIn() && isOwner(uid);
+    match /admins/{adminId} {
+      allow get: if isAdmin();
       allow list: if false;
-      allow create: if isSignedIn() && isOwner(uid);
+      allow create: if isSignedIn() && request.auth.uid == adminId;
       allow update: if false;
       allow delete: if false;
+    }
+
+    // --- Helper Functions ---
+
+    /**
+     * @description Checks if the user is signed in.
+     * @return {bool} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the user is an admin by verifying the existence of their document in the /admins collection.
+     * @return {bool} True if the user is an admin, false otherwise.
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
   }
 }

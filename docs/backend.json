@@ -4,7 +4,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Movie",
       "type": "object",
-      "description": "Represents a movie with its details for the MKV Zone app.",
+      "description": "Represents a movie in the MKV Zone app.",
       "properties": {
         "id": {
           "type": "string",
@@ -12,65 +12,52 @@
         },
         "title": {
           "type": "string",
-          "description": "The title of the movie."
+          "description": "Title of the movie."
         },
         "description": {
           "type": "string",
-          "description": "A brief description or synopsis of the movie."
+          "description": "Description of the movie."
         },
-        "imageUrl": {
+        "image": {
           "type": "string",
-          "description": "URL of the movie's poster image.",
-          "format": "uri"
+          "description": "URL or path to the movie's image/poster."
         },
         "embedCode": {
           "type": "string",
-          "description": "The embed code for playing the movie video."
+          "description": "Embed code for the movie video."
         },
-        "download720pUrl": {
+        "download720p": {
           "type": "string",
-          "description": "URL for downloading the movie in 720p quality.",
-          "format": "uri"
+          "description": "URL for 720p download."
         },
-        "download1080pUrl": {
+        "download1080p": {
           "type": "string",
-          "description": "URL for downloading the movie in 1080p quality.",
-          "format": "uri"
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the movie was added to the database.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the movie information was last updated.",
-          "format": "date-time"
+          "description": "URL for 1080p download."
         }
       },
       "required": [
         "id",
         "title",
         "description",
-        "imageUrl",
+        "image",
         "embedCode",
-        "download720pUrl",
-        "download1080pUrl"
+        "download720p",
+        "download1080p"
       ]
     },
-    "AdminUser": {
+    "Admin": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "AdminUser",
+      "title": "Admin",
       "type": "object",
-      "description": "Represents an administrative user with access to the admin panel.",
+      "description": "Represents an administrator user of the MKV Zone app.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the AdminUser entity."
+          "description": "Unique identifier for the Admin entity."
         },
         "username": {
           "type": "string",
-          "description": "Admin username for login."
+          "description": "Admin username.  Note:  Authentication details such as username and password should be managed by an external authentication system and not stored directly."
         }
       },
       "required": [
@@ -94,7 +81,7 @@
           "schema": {
             "$ref": "#/backend/entities/Movie"
           },
-          "description": "Stores movie documents. Accessible by admins only.",
+          "description": "Stores movie data, including title, description, image URL, embed code, and download links.",
           "params": [
             {
               "name": "movieId",
@@ -104,22 +91,22 @@
         }
       },
       {
-        "path": "/roles_admin/{uid}",
+        "path": "/admins/{adminId}",
         "definition": {
-          "entityName": "AdminUser",
+          "entityName": "Admin",
           "schema": {
-            "$ref": "#/backend/entities/AdminUser"
+            "$ref": "#/backend/entities/Admin"
           },
-          "description": "Indicates admin privileges. The existence of a document for a given 'uid' grants admin access.",
+          "description": "Stores administrator user data. Existence of document indicates admin privileges.",
           "params": [
             {
-              "name": "uid",
-              "description": "User ID of the admin."
+              "name": "adminId",
+              "description": "Unique identifier for the administrator."
             }
           ]
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to securely manage movies and admin users for the MKV Zone app. It emphasizes authorization independence and simplifies security rules using denormalization and structural segregation. \n\n1.  `/movies` Collection:\n    *   Stores all movie documents with details like title, description, image URL, embed code, and download URLs.\n    *   This collection uses a flat structure to simplify access and querying without hierarchical dependencies.\n\n2.  `/roles_admin/{uid}` Collection:\n    *   Documents in this collection indicate admin privileges. The existence of a document for a given `uid` grants admin access.\n    *   Authorization Independence: Admin status is checked via document existence, avoiding `get()` calls and complex rules.\n    *   QAPs Support: Secure `list` operations are enabled in the `/movies` collection by checking admin role existence.\n\nAuthorization Independence:\n    *   The structure avoids hierarchical authorization dependencies. Admin status is determined by the presence of a document in `/roles_admin/{uid}`.  This eliminates the need for `get()` calls to parent documents, ensuring atomic operations and easier debugging. This is especially important when creating or updating movie data, as the security rules do not need to traverse the database to verify authorization.\n\nQAPs (Rules Are Not Filters):\n    *   Secure `list` operations are enabled by segregating admin role data into a dedicated collection (`/roles_admin/{uid}`). Security rules can efficiently check for the existence of a document in this collection to grant or deny access to movie management functionalities.\n\nInvariants:\n    *   The structure supports the integrity of movie data by enforcing strict rules on data types and required fields within each document. Timestamps (`createdAt`, `updatedAt`) help maintain data consistency and facilitate auditing.\n\nDebuggability:\n    *   The structure promotes clear intent and easy debugging by using explicit state modeling and predictable schema. The flat structure and dedicated admin role collection reduce the complexity of security rules and make it easier to trace authorization logic."
+    "reasoning": "To support the MKV Zone app's requirements, especially the admin panel for uploading movies and managing content, I propose the following Firestore structure:\n\n1.  **/movies Collection:** This collection will store all movie documents. Each document will contain fields for the movie title, description, image URL, embed code, and download links (720p and 1080p). This flat structure promotes fast querying.  The `id` field will be the document ID, allowing for direct lookups.\n\n2.  **/admins Collection:**  This collection will store administrator user documents.  The document ID will be the user's unique ID, and the document will contain the admin's username.  For security, authentication will be handled externally (Firebase Authentication) and this collection solely determines admin access. Authorization rules will check for the existence of a document in this collection corresponding to the authenticated user's UID.\n\n**Authorization Independence and Security Rules:**\n\n*   Since movies are globally accessible, no complex authorization is required on the `/movies` collection itself beyond what is needed to prevent unauthorized writes. The administrator role is managed through the `/admins` collection.\n*   Admin access is determined by the presence of a document with the user's UID in the `/admins` collection, enabling secure and independent authorization.\n\n**QAPs (Rules are not Filters):**\n\n*   The structure enables secure `list` operations on the `/movies` collection because all movies are intended to be public.  There is no need for complex filtering based on user roles or permissions.\n*   The `/admins` collection does not require listing. Security rules will primarily focus on `get` and `create` operations, allowing only authenticated users in the admin list to perform these actions."
   }
 }
