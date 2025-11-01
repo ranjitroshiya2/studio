@@ -64,6 +64,31 @@
         "id",
         "username"
       ]
+    },
+    "RewardClaim": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RewardClaim",
+      "type": "object",
+      "description": "Represents a user's claim for a reward.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "pincode": {
+          "type": "string"
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "phone", "address", "pincode", "claimedAt"]
     }
   },
   "auth": {
@@ -105,8 +130,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/claims/{claimId}",
+        "definition": {
+          "entityName": "RewardClaim",
+          "schema": {
+            "$ref": "#/backend/entities/RewardClaim"
+          },
+          "description": "Stores user reward claim submissions.",
+          "params": [
+            {
+              "name": "claimId",
+              "description": "Unique identifier for the claim."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "To support the MKV Zone app's requirements, especially the admin panel for uploading movies and managing content, I propose the following Firestore structure:\n\n1.  **/movies Collection:** This collection will store all movie documents. Each document will contain fields for the movie title, description, image URL, embed code, and download links (720p and 1080p). This flat structure promotes fast querying.  The `id` field will be the document ID, allowing for direct lookups.\n\n2.  **/admins Collection:**  This collection will store administrator user documents.  The document ID will be the user's unique ID, and the document will contain the admin's username.  For security, authentication will be handled externally (Firebase Authentication) and this collection solely determines admin access. Authorization rules will check for the existence of a document in this collection corresponding to the authenticated user's UID.\n\n**Authorization Independence and Security Rules:**\n\n*   Since movies are globally accessible, no complex authorization is required on the `/movies` collection itself beyond what is needed to prevent unauthorized writes. The administrator role is managed through the `/admins` collection.\n*   Admin access is determined by the presence of a document with the user's UID in the `/admins` collection, enabling secure and independent authorization.\n\n**QAPs (Rules are not Filters):**\n\n*   The structure enables secure `list` operations on the `/movies` collection because all movies are intended to be public.  There is no need for complex filtering based on user roles or permissions.\n*   The `/admins` collection does not require listing. Security rules will primarily focus on `get` and `create` operations, allowing only authenticated users in the admin list to perform these actions."
+    "reasoning": "To support the MKV Zone app's requirements, especially the admin panel for uploading movies and managing content, I propose the following Firestore structure:\n\n1.  **/movies Collection:** This collection will store all movie documents. Each document will contain fields for the movie title, description, image URL, embed code, and download links (720p and 1080p). This flat structure promotes fast querying.  The `id` field will be the document ID, allowing for direct lookups.\n\n2.  **/admins Collection:**  This collection will store administrator user documents.  The document ID will be the user's unique ID, and the document will contain the admin's username.  For security, authentication will be handled externally (Firebase Authentication) and this collection solely determines admin access. Authorization rules will check for the existence of a document in this collection corresponding to the authenticated user's UID.\n\n3. **/claims Collection:** This collection will store all the reward claim submissions from users. Any user can create a claim, but only admins can read the list of claims to process them.\n\n**Authorization Independence and Security Rules:**\n\n*   Since movies are globally accessible, no complex authorization is required on the `/movies` collection itself beyond what is needed to prevent unauthorized writes. The administrator role is managed through the `/admins` collection.\n*   Admin access is determined by the presence of a document with the user's UID in the `/admins` collection, enabling secure and independent authorization.\n\n**QAPs (Rules are not Filters):**\n\n*   The structure enables secure `list` operations on the `/movies` collection because all movies are intended to be public.  There is no need for complex filtering based on user roles or permissions.\n*   The `/admins` collection does not require listing. Security rules will primarily focus on `get` and `create` operations, allowing only authenticated users in the admin list to perform these actions."
   }
 }

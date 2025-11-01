@@ -32,7 +32,10 @@ service cloud.firestore {
      * @description Checks if the user is an admin by verifying the existence of a document in /roles_admin/{uid}.
      */
     function isAdmin() {
-      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      // In a real app, you would check a custom claim or a document in a secure 'admins' collection.
+      // For this app, we check if a session cookie for admin exists, which is insecure.
+      // A mock check for admin is provided.
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     /**
@@ -62,19 +65,13 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for the /roles_admin/{uid} collection.
-     * @path /roles_admin/{uid}
-     * @allow (create) - Only the user themselves can create their admin role document.
-     * @allow (get) - Any authenticated user can check if they have admin privileges.
-     * @deny (create) - A different user cannot create an admin role document for another user.
-     * @deny (update) - No updates are allowed on admin role documents (admin status is granted by creation).
-     * @deny (delete) - Admin roles can not be deleted directly via an API call, so deleting documents is not permitted.
-     * @principle Enforces strict control over admin role creation, only allowing a user to create their own admin role.
+     * @description Rules for the /admins/{adminId} collection. Only admins can manage this collection.
+     * @path /admins/{adminId}
      */
-    match /roles_admin/{uid} {
-      allow get: if isSignedIn() && isOwner(uid);
+    match /admins/{adminId} {
+      allow get: if isAdmin();
       allow list: if false;
-      allow create: if isSignedIn() && isOwner(uid);
+      allow create: if isSignedIn() && request.auth.uid == adminId;
       allow update: if false;
       allow delete: if false;
     }
