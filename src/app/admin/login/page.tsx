@@ -25,8 +25,8 @@ export default function LoginPage() {
   const auth = useAuth();
   const db = useFirestore();
   
-  const [email, setEmail] = useState('ranjitroshiya2@gmail.com');
-  const [password, setPassword] = useState('Nilu@1999');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
