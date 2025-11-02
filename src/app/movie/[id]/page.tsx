@@ -2,7 +2,6 @@
 
 import { notFound } from 'next/navigation';
 import { Download } from 'lucide-react';
-import { getMovie } from '@/lib/actions';
 import { Header } from '@/components/header';
 import { VideoPlayer } from '@/components/video-player';
 import { Button } from '@/components/ui/button';
@@ -10,8 +9,11 @@ import { Separator } from '@/components/ui/separator';
 import { useEffect, useState } from 'react';
 import type { Movie } from '@/lib/types';
 import { RewardTracker } from '@/components/reward-tracker';
+import { doc, getDoc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 
 export default function MoviePage({ params }: { params: { id: string } }) {
+  const db = useFirestore();
   const [movie, setMovie] = useState<Movie | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -25,17 +27,26 @@ export default function MoviePage({ params }: { params: { id: string } }) {
 
   useEffect(() => {
     async function fetchMovie() {
+      if (!db) return;
       setIsLoading(true);
-      const fetchedMovie = await getMovie(params.id);
-      if (!fetchedMovie) {
+      try {
+        const docRef = doc(db, 'movies', params.id);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+          setMovie({ id: docSnap.id, ...docSnap.data() } as Movie);
+        } else {
+          notFound();
+        }
+      } catch (error) {
+        console.error("Error fetching movie:", error);
+        // Maybe show an error toast
         notFound();
-      } else {
-        setMovie(fetchedMovie);
       }
       setIsLoading(false);
     }
     fetchMovie();
-  }, [params.id]);
+  }, [params.id, db]);
   
   const handlePlay = (movieId: string) => {
     if (!watchedMovies.includes(movieId)) {
@@ -45,7 +56,7 @@ export default function MoviePage({ params }: { params: { id: string } }) {
     }
   };
   
-  if (isLoading) {
+  if (isLoading || !movie) {
       return (
         <>
             <Header />
@@ -65,12 +76,6 @@ export default function MoviePage({ params }: { params: { id: string } }) {
             </main>
         </>
       )
-  }
-
-  if (!movie) {
-    // This will be caught by notFound() in a real scenario after loading,
-    // but this is a fallback.
-    return null;
   }
 
   return (

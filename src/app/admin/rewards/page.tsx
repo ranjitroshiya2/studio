@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase';
-import { getClaims } from '@/lib/actions';
+import { useUser, useFirestore } from '@/firebase';
+import { collection, getDocs, orderBy, query } from 'firebase/firestore';
 import type { RewardClaimWithDate } from '@/lib/types';
 import { AdminHeader } from '@/components/admin-header';
 import {
@@ -20,9 +20,37 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function RewardsPage() {
   const { user, isUserLoading } = useUser();
+  const db = useFirestore();
   const router = useRouter();
   const [claims, setClaims] = useState<RewardClaimWithDate[]>([]);
   const [isLoadingClaims, setIsLoadingClaims] = useState(true);
+
+  const loadClaims = useCallback(async () => {
+    if (user) {
+        setIsLoadingClaims(true);
+        try {
+            const claimsRef = collection(db, 'claims');
+            const q = query(claimsRef, orderBy('claimedAt', 'desc'));
+            const querySnapshot = await getDocs(q);
+            const fetchedClaims = querySnapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    name: data.name,
+                    phone: data.phone,
+                    address: data.address,
+                    pincode: data.pincode,
+                    claimedAt: data.claimedAt.toDate(),
+                } as RewardClaimWithDate;
+            });
+            setClaims(fetchedClaims);
+        } catch (error) {
+            console.error("Error fetching claims:", error);
+        } finally {
+            setIsLoadingClaims(false);
+        }
+    }
+  }, [user, db]);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -31,16 +59,8 @@ export default function RewardsPage() {
   }, [user, isUserLoading, router]);
 
    useEffect(() => {
-    async function loadClaims() {
-      if (user) {
-        setIsLoadingClaims(true);
-        const fetchedClaims = await getClaims();
-        setClaims(fetchedClaims);
-        setIsLoadingClaims(false);
-      }
-    }
     loadClaims();
-  }, [user]);
+  }, [loadClaims]);
 
   if (isUserLoading || !user) {
     return (

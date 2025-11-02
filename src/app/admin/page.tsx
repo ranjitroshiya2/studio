@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase';
-import { getMovies } from '@/lib/actions';
+import { useUser, useFirestore } from '@/firebase';
+import { collection, getDocs, orderBy, query } from 'firebase/firestore';
 import type { MovieWithDate } from '@/lib/types';
 import { MovieForm } from '@/components/movie-form';
 import { AdminHeader } from '@/components/admin-header';
@@ -22,9 +22,36 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AdminPage() {
   const { user, isUserLoading } = useUser();
+  const db = useFirestore();
   const router = useRouter();
   const [movies, setMovies] = useState<MovieWithDate[]>([]);
   const [isLoadingMovies, setIsLoadingMovies] = useState(true);
+
+  const loadMovies = useCallback(async () => {
+      if (user) {
+        setIsLoadingMovies(true);
+        try {
+            const moviesRef = collection(db, 'movies');
+            const q = query(moviesRef, orderBy('createdAt', 'desc'));
+            const querySnapshot = await getDocs(q);
+            const fetchedMovies = querySnapshot.docs.map(doc => {
+                const data = doc.data();
+                const createdAt = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
+                return {
+                    id: doc.id,
+                    ...data,
+                    createdAt: createdAt,
+                } as MovieWithDate;
+            });
+            setMovies(fetchedMovies);
+        } catch (error) {
+            console.error("Failed to fetch movies:", error);
+            // Optionally, show a toast or error message to the user
+        } finally {
+            setIsLoadingMovies(false);
+        }
+      }
+    }, [user, db]);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -33,16 +60,8 @@ export default function AdminPage() {
   }, [user, isUserLoading, router]);
 
   useEffect(() => {
-    async function loadMovies() {
-      if (user) {
-        setIsLoadingMovies(true);
-        const fetchedMovies = await getMovies();
-        setMovies(fetchedMovies);
-        setIsLoadingMovies(false);
-      }
-    }
     loadMovies();
-  }, [user]);
+  }, [loadMovies]);
 
   if (isUserLoading || !user) {
     return (
@@ -60,7 +79,7 @@ export default function AdminPage() {
           <div className="lg:col-span-2">
             <div className="sticky top-24">
               <h2 className="text-2xl font-bold mb-4">Add New Movie</h2>
-              <MovieForm />
+              <MovieForm onMovieAdded={loadMovies} />
             </div>
           </div>
           <div className="lg:col-span-3">
