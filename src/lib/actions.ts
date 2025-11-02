@@ -24,12 +24,13 @@ const firebaseConfig = {
 
 let app;
 if (getApps().length === 0) {
+  // Use a unique name for the server-side app to avoid conflicts
   app = initializeApp(firebaseConfig, "server-actions-app");
 } else {
   app = getApp("server-actions-app");
 }
+
 const db = getFirestore(app);
-const auth = getAuth(app);
 
 
 // --- Movie Actions ---
@@ -90,16 +91,14 @@ export async function addMovie(
     
     return { message: "Movie added successfully!", success: true, errors: {} };
   } catch (e: any) {
-     if (e.code === 'permission-denied') {
-       throw new FirestorePermissionError({
-        path: 'movies',
-        operation: 'create',
-        requestResourceData: validatedFields.data,
-      });
-    }
     console.error(e);
-    const errorMessage = e instanceof Error ? e.message : "An unknown error occurred.";
-    return { message: `Database error: Failed to add movie. ${errorMessage}`, success: false };
+    let errorMessage = "An unknown error occurred.";
+    if (e.code === 'permission-denied') {
+        errorMessage = "Permission Denied: You do not have permission to add movies.";
+    } else if (e instanceof Error) {
+        errorMessage = e.message;
+    }
+    return { message: `Database error: ${errorMessage}`, success: false };
   }
 }
 
@@ -111,6 +110,7 @@ export async function getMovies(): Promise<MovieWithDate[]> {
         const querySnapshot = await getDocs(q);
         const movies = querySnapshot.docs.map(doc => {
             const data = doc.data();
+            // Fallback for createdAt if it's not a Timestamp (e.g., pending server write)
             const createdAt = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
             return {
                 id: doc.id,
@@ -125,13 +125,11 @@ export async function getMovies(): Promise<MovieWithDate[]> {
         });
         return movies;
     } catch (error: any) {
-        if (error.code === 'permission-denied') {
-             throw new FirestorePermissionError({
-                path: moviesRef.path,
-                operation: 'list',
-            });
-        }
         console.error("An unexpected error occurred while fetching movies: ", error);
+        // Do not throw FirestorePermissionError from server actions
+        if (error.code === 'permission-denied') {
+            throw new Error("Permission Denied: You do not have access to view the movie list.");
+        }
         throw new Error("An unexpected error occurred. Please check the server logs.");
     }
 }
@@ -146,14 +144,11 @@ export async function getMovie(id: string): Promise<Movie | null> {
     } else {
       return null;
     }
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && (error as any).code === 'permission-denied') {
-      throw new FirestorePermissionError({
-        path: doc(db, 'movies', id).path,
-        operation: 'get',
-      });
-    }
+  } catch (error: any) {
     console.error("Error fetching movie:", error);
+    if (error.code === 'permission-denied') {
+        throw new Error(`Permission Denied: You do not have access to view this movie.`);
+    }
     throw new Error("Could not fetch movie. Please check server logs.");
   }
 }
@@ -209,9 +204,14 @@ export async function submitClaim(prevState: ClaimFormState, formData: FormData)
             errors: {},
         }
 
-    } catch (e) {
+    } catch (e: any) {
         console.error(e);
-        const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+        let errorMessage = 'An unknown error occurred.';
+         if (e.code === 'permission-denied') {
+            errorMessage = "Permission Denied: You do not have permission to submit a claim.";
+        } else if (e instanceof Error) {
+            errorMessage = e.message;
+        }
         return {
             success: false,
             message: `Database Error: Could not submit your claim. ${errorMessage}`,
@@ -238,13 +238,10 @@ export async function getClaims(): Promise<RewardClaimWithDate[]> {
             } as RewardClaimWithDate;
         });
     } catch (error: any) {
-        if (error.code === 'permission-denied') {
-             throw new FirestorePermissionError({
-                path: claimsRef.path,
-                operation: 'list',
-            });
-        }
         console.error("Error fetching claims:", error);
-        return [];
+         if (error.code === 'permission-denied') {
+            throw new Error("Permission Denied: You do not have access to view reward claims.");
+        }
+        throw new Error("An unexpected error occurred. Please check the server logs.");
     }
 }
