@@ -72,8 +72,10 @@ export function MovieForm({ onMovieAdded }: { onMovieAdded: () => void }) {
       console.error("Error adding movie:", err);
       toast({
         variant: 'destructive',
-        title: "Error",
-        description: err.message || "Could not add movie. You may not have permission.",
+        title: "Error adding movie",
+        description: err.code === 'permission-denied' 
+          ? "Permission Denied: You do not have permission to add movies."
+          : err.message || "An unexpected error occurred. Please try again.",
       });
     } finally {
       setIsLoading(false);
